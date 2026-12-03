@@ -1372,3 +1372,6 @@ E1–E4 (D-091 to D-099) never found an evolved rule that held up out of sample.
 
 ### D-103 E5 read — Decided (Claude, under the PI's delegation; 3 Dec 2026)
 E5 read on 3 December from reports/gpdev/e5.md. The null control holds (0 of 80 null runs pass the gate). The detection threshold is a planted Sharpe of 1 for trend (match 0.83) and revert (0.57); the combined rule is not recovered at any level. By D-101's reading rule, E1 to E4 were uninformative about edges of realistic size. The prediction in D-102 held and D-102 stands. Also noted: on null worlds the training-best rule has a training Sharpe of 0.75 (E3 on market data: 0.77 to 0.81), and at a true Sharpe of 1 the gate passes 12%, 0% and 0% of runs.
+
+### D-104 Claude submits and monitors CERES jobs — Decided (PI; 3 Dec 2026)
+From 3 December Claude submits and monitors CERES jobs for this project, within the limits and model rules in ~/code/GP_STATUS.md. This replaces "the PI submits" in D-100 and D-101 and the CERES part of hard rule 7.

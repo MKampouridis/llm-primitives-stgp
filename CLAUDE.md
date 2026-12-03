@@ -11,6 +11,7 @@ Research code for a journal paper: can an LLM author and maintain the typed prim
 
 ## Hard rules
 
+- **CERES jobs (3 December 2026).** Claude submits and monitors CERES jobs for this project, within the limits and model rules at the top of ~/code/GP_STATUS.md. This replaces "Michael submits all jobs" (and "ask the PI before connecting to CERES") wherever this file or the docs say otherwise.
 1. **Never look at, load or tune on test-period data.** Modelling code (operators, GP, backtest, strategies, LLM prompts and evidence) gets data only through `Sandbox` in the FIT or VALIDATE stage; the TEST stage is sealed. Data reports give counts only, never prices, returns or performance. Test data are unsealed only by an explicit PI decision, recorded in `docs/decisions.md`.
 2. **No secrets in code, config or commits.** Read API keys and credentials from the environment only.
 3. **Never commit data, results or caches.** `.gitignore`, the pre-commit hook and CI (`scripts/check_hygiene.py`) enforce this.
