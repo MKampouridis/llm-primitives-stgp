@@ -25,3 +25,10 @@ Data array (2871874): all 49 elements `failed` 0 and `exit_status` 0; 49 logs, n
 | job id | command (exact) | submitted (UTC) | commit on CERES | by |
 |---|---|---|---|---|
 | 2871875 | `qsub scripts/ceres/e5x_plan.sge` (the four plans, one core) | 2026-12-04 20:59:58 | cc388f3 | Claude (Opus) |
+
+Plan job (2871875): compute-0-35, 3,090 s, `failed` 0, `exit_status` 0, peak memory 171 MB; log clean; it ends "gpdev-e5x: 2320 tasks" (6i6y 660, 6i15y 500, 30i6y 500, 30i15y 660) and "done". Before the GP test elements: no run records in `gpdev-e5x-6i6y` or `gpdev-e5x-30i15y`; 12 layered-modular-gp elements running.
+
+| job id | command (exact) | submitted (UTC) | commit on CERES | by |
+|---|---|---|---|---|
+| 2871878 | `qsub -t 1-2 -tc 2 -v CAMPAIGN=gpdev-e5x-6i6y,COUNT=20 scripts/ceres/tasks.sge` (GP test elements, smallest size) | 2026-12-04 21:52:20 | cc388f3 | Claude (Opus) |
+| 2871879 | `qsub -t 1-2 -tc 2 -v CAMPAIGN=gpdev-e5x-30i15y,COUNT=2 scripts/ceres/tasks.sge` (GP test elements, largest size; times it) | 2026-12-04 21:52:20 | cc388f3 | Claude (Opus) |
