@@ -32,3 +32,12 @@ Plan job (2871875): compute-0-35, 3,090 s, `failed` 0, `exit_status` 0, peak mem
 |---|---|---|---|---|
 | 2871878 | `qsub -t 1-2 -tc 2 -v CAMPAIGN=gpdev-e5x-6i6y,COUNT=20 scripts/ceres/tasks.sge` (GP test elements, smallest size) | 2026-12-04 21:52:20 | cc388f3 | Claude (Opus) |
 | 2871879 | `qsub -t 1-2 -tc 2 -v CAMPAIGN=gpdev-e5x-30i15y,COUNT=2 scripts/ceres/tasks.sge` (GP test elements, largest size; times it) | 2026-12-04 21:52:20 | cc388f3 | Claude (Opus) |
+
+GP test elements: 2871878 (6i6y, 20 runs an element) on compute-1-39, 1,528 s and 1,504 s, peak memory 777 and 813 MB; 2871879 (30i15y, 2 runs an element) on compute-1-39 and 1-29, 2,187 s and 1,823 s, peak memory 990 and 988 MB; all `failed` 0 and `exit_status` 0; logs of three lines, ending "done", no `Traceback`, `Error` or `Killed`. `campaign_tasks.py status`: 6i6y 40 of 660 complete, 30i15y 4 of 660. `git status` on CERES: clean. Their results were not read. Before the arrays: 7 layered-modular-gp elements running; the arrays' -tc add to 190 (197 at most in all).
+
+| job id | command (exact) | submitted (UTC) | commit on CERES | by |
+|---|---|---|---|---|
+| 2871881 | `qsub -t 3-33 -tc 30 -v CAMPAIGN=gpdev-e5x-6i6y,COUNT=20 scripts/ceres/tasks.sge` | 2026-12-04 22:33:08 | cc388f3 | Claude (Opus) |
+| 2871882 | `qsub -t 1-50 -tc 40 -v CAMPAIGN=gpdev-e5x-6i15y,COUNT=10 scripts/ceres/tasks.sge` | 2026-12-04 22:33:08 | cc388f3 | Claude (Opus) |
+| 2871883 | `qsub -t 1-125 -tc 60 -v CAMPAIGN=gpdev-e5x-30i6y,COUNT=4 scripts/ceres/tasks.sge` | 2026-12-04 22:33:08 | cc388f3 | Claude (Opus) |
+| 2871884 | `qsub -t 3-330 -tc 60 -v CAMPAIGN=gpdev-e5x-30i15y,COUNT=2 scripts/ceres/tasks.sge` | 2026-12-04 22:33:09 | cc388f3 | Claude (Opus) |
