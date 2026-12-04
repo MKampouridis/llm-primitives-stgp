@@ -69,3 +69,33 @@ def test_their_sandboxes_ignore_a_poisoned_future_and_the_test_stage_is_sealed(t
     np.testing.assert_array_equal(clean.close, dirty.close)
     with pytest.raises(SealedPeriodError):
         Sandbox.open(_store(tmp_path / "t"), period, Stage.TEST, ["TST"], 504)
+
+
+def test_l1_is_a_fifteen_year_fit_whose_last_six_years_are_g1():
+    """The E5 extension (D-106): L1 fits 1990-2005 with G1's validation year; G1 is its last
+    six years of fit, so the sizes of 6 and 15 years are nested in the same worlds."""
+    periods = all_periods(SETTINGS)
+    l1, g1 = periods["L1"], periods["G1"]
+    assert (l1.fit_start, l1.val_start) == (date(1990, 7, 1), date(2005, 7, 1))
+    assert (l1.val_start, l1.test_start) == (g1.val_start, g1.test_start)  # the same validation
+    assert l1.fit_start < g1.fit_start < l1.val_start  # G1's fit lies inside L1's
+    assert g1.fit_start.year - l1.fit_start.year == 15 - 6
+    assert l1.test_end == l1.test_start  # an empty test stage
+    assert l1.horizon(Stage.VALIDATE) <= periods_from_settings(SETTINGS)[0].test_start
+    assert "L1" in SETTINGS["leakage"]["allowed_periods"]
+
+
+def test_l1s_sandboxes_ignore_a_poisoned_future_and_its_test_stage_is_sealed(tmp_path):
+    import numpy as np
+
+    from lpstgp.sandbox import Sandbox, SealedPeriodError
+
+    period = all_periods(SETTINGS)["L1"]
+    for stage, poison in ((Stage.FIT, period.val_start), (Stage.VALIDATE, period.test_start)):
+        clean = Sandbox.open(_store(tmp_path / f"c{stage.value}"), period, stage, ["TST"], 504)
+        dirty = Sandbox.open(_store(tmp_path / f"d{stage.value}", poison.isoformat()), period,
+                             stage, ["TST"], 504)  # fmt: skip
+        assert clean["TST"].dates[-1] < np.datetime64(poison)
+        np.testing.assert_array_equal(clean["TST"].close, dirty["TST"].close)
+    with pytest.raises(SealedPeriodError):
+        Sandbox.open(_store(tmp_path / "t"), period, Stage.TEST, ["TST"], 504)

@@ -144,3 +144,44 @@ nice -n 19 uv run python scripts/gp_dev.py e5 --mode report            # reports
 ```
 
 The configuration is entered in the trial register on rag-server (`gp_dev.py e5 --mode register`), not by the plan, so the CERES checkout stays clean.
+
+## 8. The E5 extension (D-106)
+
+The plan is `docs/e5_extension_plan.md`; its section 4 lists the commands and the limits. Everything is written on CERES (tier S, about 6.4 GB, stays there); only the run records and the evaluation rows come back. Before each submission check `qstat` (with the other projects' jobs, at most 200 elements running) and record the submission in `reports/gpdev-e5x/collection.md`. Test elements are checked for exit status, a clean log and output in the right folder; their results are not read.
+
+**On the CERES login node:**
+
+```bash
+source ~/miniforge3/etc/profile.d/conda.sh && conda activate lpstgp
+unset PYTHONPATH && export LPSTGP_PATHS=~/llm-primitives-stgp/config/paths.ceres.toml
+cd ~/llm-primitives-stgp && git pull && mkdir -p logs
+python scripts/e5x.py jobs                                     # dry counts: 2320 runs, 689 elements; dictionary: 460 conditions, 920 rules (long and short)
+qsub -t 1-2 -tc 2 scripts/ceres/e5x_data.sge                   # test: 20 worlds (10 an element)
+qsub -t 3-51 -tc 49 scripts/ceres/e5x_data.sge                 # the other 480 worlds; element 51 writes the 88 fresh samples
+qsub scripts/ceres/e5x_plan.sge                                # one core: the four plans; log ends "gpdev-e5x: 2320 tasks"
+qsub -t 1-2 -tc 2 -v CAMPAIGN=gpdev-e5x-6i6y,COUNT=20 scripts/ceres/tasks.sge
+qsub -t 1-2 -tc 2 -v CAMPAIGN=gpdev-e5x-30i15y,COUNT=2 scripts/ceres/tasks.sge     # times the largest size
+qsub -t 3-33 -tc 30 -v CAMPAIGN=gpdev-e5x-6i6y,COUNT=20 scripts/ceres/tasks.sge
+qsub -t 1-50 -tc 40 -v CAMPAIGN=gpdev-e5x-6i15y,COUNT=10 scripts/ceres/tasks.sge
+qsub -t 1-125 -tc 60 -v CAMPAIGN=gpdev-e5x-30i6y,COUNT=4 scripts/ceres/tasks.sge
+qsub -t 3-330 -tc 60 -v CAMPAIGN=gpdev-e5x-30i15y,COUNT=2 scripts/ceres/tasks.sge
+python scripts/campaign_tasks.py status --campaign gpdev-e5x-6i6y --count 20      # and the other three
+qsub -t 1-2 -tc 2 scripts/ceres/e5x_eval.sge                   # when every run is complete: 5 worlds an element
+qsub -t 3-100 -tc 60 scripts/ceres/e5x_eval.sge
+```
+
+Each array element of `tasks.sge` checks the data digests of its own tasks only (a 30-instrument plan holds 15,000 files); settings, code and configurations are checked whole. An evaluation element refuses while a record of its worlds is missing; its rows go to `results_dir/campaigns/gpdev-e5x-eval/rows/`.
+
+**On rag-server, when every evaluation element has finished:**
+
+```bash
+for c in gpdev-e5x-6i6y gpdev-e5x-6i15y gpdev-e5x-30i6y gpdev-e5x-30i15y gpdev-e5x-eval; do
+  rsync -av ceres:lpstgp-data/results/campaigns/$c results/campaigns/; done
+git rev-parse HEAD                                             # on CERES: the commit that ran; it must be in collection.md
+nice -n 19 uv run python scripts/e5x.py report                # reports/gpdev-e5x/e5x.md and e5x.json
+uv run python scripts/e5x.py register                          # the three configurations, once
+```
+
+The report reads the evaluation rows only. It prints the thresholds and the verdict only when every row is present. It refuses unless every element file carries the reporting code's source digest and evaluation-script digest (`scripts/e5x.py`, `scripts/gp_dev.py`), one known code version from a clean tree, no duplicate row, and unless `reports/gpdev-e5x/collection.md` exists and records that code version (short or full hash). Record in `collection.md`, before the first submission, the commit CERES runs (`git rev-parse HEAD` there) and the dry counts that `e5x.py jobs` prints, the dictionary's size included.
+
+The E5 extension adds the period L1, which changes the settings digest: to rerun or resume an earlier campaign, check out the commit that planned it (D-107).

@@ -48,7 +48,7 @@ def test_pilot_and_development_periods():
     )
     # the development window ends before every pilot validation year
     assert DEV.horizon(Stage.VALIDATE) <= PL1.val_start
-    assert len(PERIODS) == 18 + 1 + 2 + 1 + 3 + 7  # P01..P18, PC, pilots, DEV, G1-G3, H1-H7
+    assert len(PERIODS) == 18 + 1 + 2 + 1 + 3 + 7 + 1  # P01..P18, PC, pilots, DEV, G1-G3, H1-H7, L1
 
 
 def test_capped_store_refuses_reads_past_the_cap(tmp_path):
@@ -232,6 +232,7 @@ def test_wp4_settings_open_fit_and_validate_of_every_period_and_cap_at_pc_test()
         *primary,
         *(f"G{k}" for k in range(1, 4)),
         *(f"H{k}" for k in range(1, 8)),
+        "L1",
     }
 
 

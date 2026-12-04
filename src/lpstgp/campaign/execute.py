@@ -41,11 +41,17 @@ def _config(plan: Mapping, name: str) -> Config:
     return Config(c["name"], c["library"], c["kind"], c["gp"], c["fitness"], rules)
 
 
-def verify(plan: Mapping, paths: Paths, settings: Mapping[str, Any]) -> list[str]:
+def verify(plan: Mapping, paths: Paths, settings: Mapping[str, Any], instruments=None) -> list[str]:
+    """What changed since the plan was written. ``instruments`` (an array element, D-106)
+    limits the data check to those instruments' files; by default every file of the plan."""
     problems = []
     if settings_digest(settings) != plan["settings_digest"]:
         problems.append("settings changed since the plan was written")
-    if data_digest(paths, plan["data_digest"], plan.get("tier", "A")) != plan["data_digest"]:
+    expected = plan["data_digest"]
+    if instruments is not None:
+        names = sorted(set(instruments))
+        expected = {n: expected.get(n, "not in the plan") for n in names}
+    if data_digest(paths, expected, plan.get("tier", "A")) != expected:
         problems.append("data files changed since the plan was written")
     if source_digest() != plan.get("source_digest"):
         problems.append("source code (src/lpstgp) changed since the plan was written")
@@ -161,10 +167,13 @@ def execute_slice(
     """Run tasks ``index .. index + count - 1`` of a plan in this process (one cluster job).
 
     Same checks and skipping as ``execute_plan``, so a slice is safe to repeat; the caller sets
-    one BLAS/numba thread (the SGE job script does).
+    one BLAS/numba thread (the SGE job script does). The data digests checked are those of the
+    slice's own tasks (D-106: a plan may hold 15,000 files); settings, code and configurations
+    are checked whole.
     """
     plan = load_plan(plan_path)
-    problems = verify(plan, paths, settings)
+    own = [i for t in plan["tasks"][max(0, index) : index + count] for i in t["instruments"]]
+    problems = verify(plan, paths, settings, instruments=own)
     if problems:
         raise PlanMismatchError("; ".join(problems))
     if not 0 <= index < len(plan["tasks"]):

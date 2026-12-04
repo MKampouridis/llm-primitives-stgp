@@ -1,0 +1,32 @@
+#!/bin/bash
+# E5 extension (D-106, docs/e5_extension_plan.md): writes the synthetic worlds (tier S, 500 worlds
+# of 30 instruments, 15,000 files) and the fresh samples. One element per core: elements 1..50
+# write 10 worlds each (every 50th world, so each element holds a mix of conditions); element 51
+# writes the 88 fresh samples. Submit from the repository folder, after `git pull`:
+#
+#   mkdir -p logs
+#   qsub -t 1-2 -tc 2 scripts/ceres/e5x_data.sge      # test: 20 worlds
+#   qsub -t 3-51 -tc 49 scripts/ceres/e5x_data.sge    # the other 480 worlds and the fresh samples
+#
+# Worlds and samples are deterministic and complete ones are kept, so an element is safe to repeat.
+# Then the plans: scripts/ceres/e5x_plan.sge (docs/CERES.md, section 8).
+#$ -N lpstgp-e5x-data
+#$ -S /bin/bash
+#$ -q all.q
+#$ -cwd
+#$ -j y
+#$ -o logs/
+set -eo pipefail   # not -u: conda's own activation scripts use variables that may be unset
+case "${SGE_TASK_ID:-}" in ''|*[!0-9]*) echo "submit this as a job array (qsub -t ...)" >&2; exit 1 ;; esac
+unset PYTHONPATH   # CERES sets one for its own Pythons; the environment's Python would load their packages
+source "$HOME/miniforge3/etc/profile.d/conda.sh"
+conda activate lpstgp
+export LPSTGP_PATHS="${LPSTGP_PATHS:-$PWD/config/paths.ceres.toml}"
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 NUMBA_NUM_THREADS=1
+export NUMBA_CACHE_DIR="${TMPDIR:-/tmp}/numba-cache-$USER"   # compiled code kept on the node, not on NFS
+# the same numbers on every node type (D-054): switch off numpy's CPU-specific code paths
+NPY_DISABLE_CPU_FEATURES="$(python -c "from numpy._core._multiarray_umath import __cpu_dispatch__ as d, __cpu_features__ as f; print(' '.join(x for x in d if f.get(x)))")"
+if [ -n "$NPY_DISABLE_CPU_FEATURES" ]; then export NPY_DISABLE_CPU_FEATURES; else unset NPY_DISABLE_CPU_FEATURES; fi
+echo "$(date -u +%FT%TZ) $(hostname) [numpy off: ${NPY_DISABLE_CPU_FEATURES:-none}] E5x data, element $SGE_TASK_ID"
+python scripts/e5x.py data --element "$SGE_TASK_ID"
+echo "$(date -u +%FT%TZ) done"

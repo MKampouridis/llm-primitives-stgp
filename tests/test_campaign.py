@@ -270,3 +270,57 @@ def test_a_plan_names_its_data_tier_only_when_it_is_not_tier_a(campaign_paths):
             campaign_paths.results_dir / "campaigns" / "ts" / "tasks.json",
             campaign_paths, settings, 0,
         )  # fmt: skip
+
+
+def test_config_cells_restrict_a_configuration_to_its_own_cells_with_the_same_seeds():
+    """D-106: a seeded configuration runs only on its own rule's worlds; seeds stay paired."""
+    from lpstgp.campaign.plan import plan_tasks
+
+    cells = [(("AAA",), "G1"), (("BBB",), "G1"), (("AAA",), "L1")]
+    configs = [Config("plain", "technical"), Config("seeded", "technical")]
+    tasks = plan_tasks(configs, cells, 2, {"seeded": [(("BBB",), "G1")]})
+    assert [t["id"] for t in tasks if t["config"] == "seeded"] == [
+        "seeded/G1/BBB/r01", "seeded/G1/BBB/r02",
+    ]  # fmt: skip
+    assert len([t for t in tasks if t["config"] == "plain"]) == 6
+    seeds = {
+        (t["config"], tuple(t["instruments"]), t["period"], t["run"]): t["seed"] for t in tasks
+    }
+    assert seeds["seeded", ("BBB",), "G1", 1] == seeds["plain", ("BBB",), "G1", 1]
+    assert plan_tasks(configs, cells, 2) == plan_tasks(configs, cells, 2, {})  # unchanged default
+    with pytest.raises(ValueError, match="not in the design"):
+        plan_tasks(configs, cells, 1, {"seeded": [(("CCC",), "G1")]})
+    with pytest.raises(ValueError, match="not a configuration"):
+        plan_tasks(configs, cells, 1, {"other": [(("AAA",), "G1")]})
+
+
+def test_a_slice_checks_the_data_digests_of_its_own_tasks_only(campaign_paths):
+    """D-106: an array element verifies its own tasks' files (a plan may hold 15,000)."""
+    settings = load_settings()
+    gp = {k: v for k, v in TINY.items() if k != "cache_mb"} | {"cache_bytes": 32 * 2**20}
+    cells = [(("AAA",), "PL1"), (("BBB",), "PL1")]
+    plan_path = write_plan("own", [Config("arm_b", "technical", gp=gp)], cells, 1, campaign_paths,
+                           settings, register=None)  # fmt: skip
+    plan = load_plan(plan_path)
+    (campaign_paths.tier_dir("A") / "processed" / "BBB.parquet").unlink()
+    assert verify(plan, campaign_paths, settings) == [
+        "data files changed since the plan was written"
+    ]
+    assert verify(plan, campaign_paths, settings, instruments=["AAA"]) == []
+    assert verify(plan, campaign_paths, settings, instruments=["BBB"])
+    assert verify(plan, campaign_paths, settings, instruments=["ZZZ"])  # not in the plan
+    with pytest.raises(PlanMismatchError):
+        execute_slice(plan_path, campaign_paths, settings, 1)  # BBB's task
+    with pytest.raises(PlanMismatchError):
+        execute_plan(plan_path, campaign_paths, settings)  # the whole plan is still checked
+
+
+@pytest.mark.slow
+def test_a_slice_runs_when_only_another_tasks_file_changed(campaign_paths):
+    settings = load_settings()
+    gp = {k: v for k, v in TINY.items() if k != "cache_mb"} | {"cache_bytes": 32 * 2**20}
+    cells = [(("AAA",), "PL1"), (("BBB",), "PL1")]
+    plan_path = write_plan("own2", [Config("arm_b", "technical", gp=gp)], cells, 1,
+                           campaign_paths, settings, register=None)  # fmt: skip
+    (campaign_paths.tier_dir("A") / "processed" / "BBB.parquet").unlink()
+    assert execute_slice(plan_path, campaign_paths, settings, 0)["evolved"] == 1

@@ -116,7 +116,8 @@ def gp_development_periods(settings: Mapping[str, Any]) -> tuple[Period, ...]:
     """GP development periods (D-092): long fit windows ending at consecutive validation years,
     every one before WP4's first test year, and no test stage (test end = test start)."""
     out = []
-    for section in ("gp_development", "gp_development_early"):  # D-092, D-098
+    # D-092 (G1-G3), D-098 (H1-H7) and D-106 (L1: E5 extension, 15-year fit)
+    for section in ("gp_development", "gp_development_early", "gp_development_long"):
         cfg = settings.get(section)
         if not cfg:
             continue

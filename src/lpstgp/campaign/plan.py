@@ -174,13 +174,32 @@ def settings_digest(settings: Mapping[str, Any]) -> str:
 
 
 def plan_tasks(
-    configs: Sequence[Config], cells: Sequence[tuple[tuple[str, ...], str]], runs: int
+    configs: Sequence[Config],
+    cells: Sequence[tuple[tuple[str, ...], str]],
+    runs: int,
+    config_cells: Mapping[str, Sequence[tuple[tuple[str, ...], str]]] | None = None,
 ) -> list[dict[str, Any]]:
-    """Every task of a design, in plan order, with its paired seed; ids are unique."""
+    """Every task of a design, in plan order, with its paired seed; ids are unique.
+
+    ``config_cells`` (the E5 extension, D-106) restricts a configuration named in it to those
+    cells, which must be cells of the design: a seeded configuration runs only on the worlds of
+    its own planted rule. Its seeds are the unrestricted ones (they never depend on the arm)."""
+    config_cells = config_cells or {}
+    known = {(tuple(i), p) for i, p in cells}
+    for name, chosen in config_cells.items():
+        if name not in {c.name for c in configs}:
+            raise ValueError(f"config_cells names {name}, which is not a configuration of the plan")
+        if not {(tuple(i), p) for i, p in chosen} <= known:
+            raise ValueError(f"config_cells gives {name} a cell that is not in the design")
     tasks = []
     for config in configs:
         n_runs = 1 if config.kind == "select" else runs
+        own = None
+        if config.name in config_cells:
+            own = {(tuple(i), p) for i, p in config_cells[config.name]}
         for instruments, period in cells:
+            if own is not None and (tuple(instruments), period) not in own:
+                continue
             for run in range(1, n_runs + 1):
                 tasks.append(
                     {
@@ -207,12 +226,14 @@ def write_plan(
     register: Path | None = REGISTER,
     record_format: str = "json",
     tier: str = "A",
+    config_cells: Mapping[str, Sequence[tuple[tuple[str, ...], str]]] | None = None,
 ) -> Path:
     """Tasks = configs x cells (instrument set, period) x runs; select configs get one run.
     ``record_format="json.gz"`` (WP4, D-085) writes gzip-compressed records. ``tier`` is the data
     tier the runs read (D-101: "S", the synthetic planted-signal data); it enters the plan only
-    when it is not "A", so every earlier plan stays the same."""
-    tasks = plan_tasks(configs, cells, runs)
+    when it is not "A", so every earlier plan stays the same. ``config_cells`` restricts some
+    configurations to some of the cells (``plan_tasks``; D-106); it changes only the tasks."""
+    tasks = plan_tasks(configs, cells, runs, config_cells)
     instruments = sorted({i for cell, _ in cells for i in cell})
     plan = {
         "schema": PLAN_SCHEMA,

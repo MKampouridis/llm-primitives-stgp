@@ -1,0 +1,25 @@
+#!/bin/bash
+# E5 extension (D-106): writes the four campaign plans (gpdev-e5x-6i6y, -6i15y, -30i6y, -30i15y;
+# 2,320 tasks) where the data are. One core; it refuses if any world or fresh sample is missing.
+# Submit from the repository folder when every element of e5x_data.sge has finished:
+#
+#   qsub scripts/ceres/e5x_plan.sge
+#
+# Its log ends with "gpdev-e5x: 2320 tasks" and "done"; then the runs (docs/CERES.md, section 8).
+# The plans do not write the configuration register: `e5x.py register` does, on rag-server.
+#$ -N lpstgp-e5x-plan
+#$ -S /bin/bash
+#$ -q all.q
+#$ -cwd
+#$ -j y
+#$ -o logs/
+set -eo pipefail   # not -u: conda's own activation scripts use variables that may be unset
+unset PYTHONPATH   # CERES sets one for its own Pythons; the environment's Python would load their packages
+source "$HOME/miniforge3/etc/profile.d/conda.sh"
+conda activate lpstgp
+export LPSTGP_PATHS="${LPSTGP_PATHS:-$PWD/config/paths.ceres.toml}"
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 NUMBA_NUM_THREADS=1
+export NUMBA_CACHE_DIR="${TMPDIR:-/tmp}/numba-cache-$USER"   # compiled code kept on the node, not on NFS
+echo "$(date -u +%FT%TZ) $(hostname) E5x plans"
+python scripts/e5x.py plan
+echo "$(date -u +%FT%TZ) done"
