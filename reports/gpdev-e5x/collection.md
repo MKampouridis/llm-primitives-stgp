@@ -69,3 +69,5 @@ Evaluation test elements (2871919): element 1 on compute-0-23 (2,404 s), element
 | job id | command (exact) | submitted (UTC) | commit on CERES | by |
 |---|---|---|---|---|
 | 2871931 | `qsub -t 3-100 -tc 60 scripts/ceres/e5x_eval.sge` | 2026-12-05 13:57:51 | ce83eed | Claude (Opus) |
+
+Evaluation array (2871931): finished by 15:28 UTC 5 Dec; 98 elements, all `failed` 0 and `exit_status` 0; 98 logs, none with `Traceback`, `Error` or `Killed`; 100 element files in `gpdev-e5x-eval/rows/`. `git rev-parse HEAD` on CERES: ce83eede091a055c5345e8f2d6403b2f8a98c08c, clean tree. The five campaigns rsynced to rag-server (6i6y 661 files, 6i15y 501, 30i6y 501, 30i15y 661, eval 100). `e5x.py report`: 8,720 of 8,720 rows, code version ce83eed; written to `e5x.md` and `e5x.json`. `e5x.py register`: the three configurations added to `reports/configuration_register.csv`.
