@@ -57,3 +57,9 @@ Rerun test elements (2871902): element 251 on compute-3-13 (1,460 s), element 25
 | job id | command (exact) | submitted (UTC) | commit on CERES | by |
 |---|---|---|---|---|
 | 2871904 | `qsub -t 253-330 -tc 60 -v CAMPAIGN=gpdev-e5x-30i15y,COUNT=2 scripts/ceres/tasks.sge` (the other 156 seeded runs) | 2026-12-05 12:11:15 | ce83eed | Claude (Opus) |
+
+Rerun array (2871904): ended 13:09:18 UTC 5 Dec; 78 elements, all `failed` 0 and `exit_status` 0; 78 logs, none with `Traceback`, `Error` or `Killed`; no temporary files. `campaign_tasks.py status`: 6i6y 660 of 660, 6i15y 500 of 500, 30i6y 500 of 500, 30i15y 660 of 660 — all 2,320 runs complete. `git status --short` on CERES: empty, at ce83eed. Before the evaluation: no mkampo jobs in `qstat`; no `gpdev-e5x-eval` folder.
+
+| job id | command (exact) | submitted (UTC) | commit on CERES | by |
+|---|---|---|---|---|
+| 2871919 | `qsub -t 1-2 -tc 2 scripts/ceres/e5x_eval.sge` (evaluation test elements: 10 worlds) | 2026-12-05 13:12:23 | ce83eed | Claude (Opus) |
