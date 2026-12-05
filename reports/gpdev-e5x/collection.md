@@ -51,3 +51,9 @@ The note above that CERES is not pulled again during this campaign is superseded
 | job id | command (exact) | submitted (UTC) | commit on CERES | by |
 |---|---|---|---|---|
 | 2871902 | `qsub -t 251-252 -tc 2 -v CAMPAIGN=gpdev-e5x-30i15y,COUNT=2 scripts/ceres/tasks.sge` (rerun test elements: tasks 500–503, seeded) | 2026-12-05 11:40:05 | ce83eed | Claude (Opus) |
+
+Rerun test elements (2871902): element 251 on compute-3-13 (1,460 s), element 252 on compute-1-34 (1,576 s); both `failed` 0 and `exit_status` 0, peak memory 948 and 950 MB; logs of three lines, ending "done", no `Traceback`, `Error` or `Killed`; four seeded records (names of 245 characters), each with `code_version` ce83eed and the plan's source digest (cde31d3f9632…); no temporary files left; `campaign_tasks.py status`: 30i15y 504 of 660. Their results were not read. Before the rest: 2 regime-fusion-gp elements running (2871903).
+
+| job id | command (exact) | submitted (UTC) | commit on CERES | by |
+|---|---|---|---|---|
+| 2871904 | `qsub -t 253-330 -tc 60 -v CAMPAIGN=gpdev-e5x-30i15y,COUNT=2 scripts/ceres/tasks.sge` (the other 156 seeded runs) | 2026-12-05 12:11:15 | ce83eed | Claude (Opus) |
