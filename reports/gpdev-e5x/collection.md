@@ -43,3 +43,11 @@ GP test elements: 2871878 (6i6y, 20 runs an element) on compute-1-39, 1,528 s an
 | 2871884 | `qsub -t 3-330 -tc 60 -v CAMPAIGN=gpdev-e5x-30i15y,COUNT=2 scripts/ceres/tasks.sge` | 2026-12-04 22:33:09 | cc388f3 | Claude (Opus) |
 
 GP arrays (checked 5 Dec, about 02:00 UTC). 2871881 (31 elements), 2871882 (50) and 2871883 (125): all `failed` 0 and `exit_status` 0. 2871884: 328 elements `failed` 0, but elements 251–330 (80 of them, tasks 500–659: the TA-seed trend and revert runs) have `exit_status` 1. Each of their logs ends `OSError: [Errno 36] File name too long` in `runner.write_atomic_bytes`: the record name lists the run's 30 worlds (246 characters), and the temporary name adds `.<pid>.<hex>.tmp`, which takes it past 255. Elements 3–250 are clean. `campaign_tasks.py status`: 6i6y 660 of 660, 6i15y 500 of 500, 30i6y 500 of 500, 30i15y 500 of 660 (the 160 TA-seed runs missing). The longest record names written are 234 characters, so no other size or config is affected. The 30i15y test elements (tasks 0–3) were null runs and did not reach this path. Nothing resubmitted; the evaluation not submitted; stopped for Michael (a fix changes `src/lpstgp/runner.py`, and the report refuses mixed code versions).
+
+## Rerun of the 160 seeded runs at 30 × 15 (D-109, 5 December 2026)
+
+The note above that CERES is not pulled again during this campaign is superseded by D-109. Fix committed ce83eede091a055c5345e8f2d6403b2f8a98c08c (ce83eed): `scripts/campaign_tasks.py` writes records under a short temporary name; `git diff --stat cc388f3 ce83eed -- src/lpstgp scripts/e5x.py scripts/gp_dev.py scripts/ceres/tasks.sge` empty; full suite 1,510 passed, 2 skipped. Before the pull: no mkampo jobs in `qstat`; no temporary files and no seeded records in `gpdev-e5x-30i15y/tierS/records`. CERES pulled cc388f3..ce83eed (fast-forward), `git status --short` empty; `campaign_tasks.py status`: 30i15y 500 of 660. The GP records will carry two commits: cc388f3 (2,160) and ce83eed (160), one source digest. The evaluation and the report run at ce83eed.
+
+| job id | command (exact) | submitted (UTC) | commit on CERES | by |
+|---|---|---|---|---|
+| 2871902 | `qsub -t 251-252 -tc 2 -v CAMPAIGN=gpdev-e5x-30i15y,COUNT=2 scripts/ceres/tasks.sge` (rerun test elements: tasks 500–503, seeded) | 2026-12-05 11:40:05 | ce83eed | Claude (Opus) |
