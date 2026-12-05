@@ -32,6 +32,25 @@ def numpy_cpu_paths_on() -> list[str]:
     return [f for f in __cpu_dispatch__ if __cpu_features__.get(f)]
 
 
+def short_temporary_names() -> None:
+    """D-109: in this process, `lpstgp.runner.write_atomic_bytes` writes its temporary file under a
+    short name in the same folder (so `os.replace` stays atomic). The package's own temporary name
+    adds `.<pid>.<hex>.tmp` to the record's name, which passes the 255-character limit when a run
+    has 30 worlds. src/lpstgp is not changed, so the source digest and the plans stand."""
+    import os
+    from pathlib import Path
+
+    from lpstgp import runner
+
+    def write_atomic_bytes(path: Path, data: bytes) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f".tmp-{os.getpid()}-{os.urandom(4).hex()}")
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+
+    runner.write_atomic_bytes = write_atomic_bytes
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("status", "run"))
@@ -48,6 +67,7 @@ def main() -> None:
                 f"numpy's CPU-specific paths {on} are on, so results would depend on the node "
                 "(D-054): run through scripts/ceres/tasks.sge, which sets NPY_DISABLE_CPU_FEATURES"
             )
+        short_temporary_names()  # D-109
         print(json.dumps(execute_slice(plan_path, paths, settings, args.index, args.count)))
         return
     status = progress(plan_path, settings)
