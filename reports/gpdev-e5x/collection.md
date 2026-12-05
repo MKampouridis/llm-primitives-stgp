@@ -63,3 +63,9 @@ Rerun array (2871904): ended 13:09:18 UTC 5 Dec; 78 elements, all `failed` 0 and
 | job id | command (exact) | submitted (UTC) | commit on CERES | by |
 |---|---|---|---|---|
 | 2871919 | `qsub -t 1-2 -tc 2 scripts/ceres/e5x_eval.sge` (evaluation test elements: 10 worlds) | 2026-12-05 13:12:23 | ce83eed | Claude (Opus) |
+
+Evaluation test elements (2871919): element 1 on compute-0-23 (2,404 s), element 2 on compute-0-34 (2,672 s); both `failed` 0 and `exit_status` 0, peak memory 1.63 and 1.70 GB; logs end with the element file and "done", no `Traceback`, `Error` or `Killed`; `rows/element001.json` and `element002.json`, 84 rows each, `code_version` ce83eed, `dirty` false, source digest cde31d3f9632…, evaluation digest aa714aed25a8…. Their rows were not read. Before the rest: no mkampo jobs in `qstat`.
+
+| job id | command (exact) | submitted (UTC) | commit on CERES | by |
+|---|---|---|---|---|
+| 2871931 | `qsub -t 3-100 -tc 60 scripts/ceres/e5x_eval.sge` | 2026-12-05 13:57:51 | ce83eed | Claude (Opus) |
